@@ -41,6 +41,8 @@ var (
 	tvName           = namePart(`television|телевизор|projector|проектор`)
 	computerWord     = nameWord(`mac|pc|пк`)
 	computerName     = namePart(`macbook|imac|mac mini|mac studio|laptop|notebook|desktop|ноутбук|компьютер`)
+	castSmartName    = namePart(`nest (?:audio|mini|hub)|google home`)
+	speakerName      = namePart(`speaker|soundbar|колонк|саундбар|динамик`)
 )
 
 // deviceOf is the kind of device an output is, from the protocol (kindOf)
@@ -60,6 +62,10 @@ func deviceOf(kind, name string) string {
 		return DeviceTV
 	case computerWord.MatchString(name) || computerName.MatchString(name):
 		return DeviceComputer
+	case kind == "chromecast" && castSmartName.MatchString(name):
+		return DeviceSmartSpeaker
+	case kind == "chromecast" && speakerName.MatchString(name):
+		return DeviceSpeaker
 	case kind == "chromecast":
 		return DeviceCast
 	}

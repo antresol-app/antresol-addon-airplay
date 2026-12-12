@@ -33,7 +33,9 @@ func TestDeviceOf(t *testing.T) {
 		{"airplay", "Kitchen", DeviceSpeaker},
 		{"airplay", "Кухня", DeviceSpeaker},
 		{"chromecast", "Kitchen display", DeviceCast},
-		{"chromecast", "Колонка на кухне", DeviceCast},
+		{"chromecast", "Колонка на кухне", DeviceSpeaker},
+		{"chromecast", "Kitchen speaker", DeviceSpeaker},
+		{"chromecast", "Nest Audio в спальне", DeviceSmartSpeaker},
 		// what the name says, in both languages
 		{"airplay", "Anna’s Mac mini", DeviceComputer},
 		{"airplay", "MacBook Pro Анны", DeviceComputer},
