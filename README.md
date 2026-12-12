@@ -54,6 +54,14 @@ this block to add under `services:`:
       - ./owntone/cache:/var/cache/owntone   # chown 1000:1000 (the image's owntone user)
 ```
 
+Once OwnTone is found, the settings page («Колонки дома» / «Home speakers»,
+admins) lists the speakers it sees, one row each: an icon of the kind of
+device (OwnTone says only the protocol and the name, so the kind is read
+from the name: a smart speaker, a set-top box, a TV, a computer, a group;
+a name that says nothing keeps the protocol's default), the name, what it
+is and speaks, and whether it asks for a code or a password. The list
+refreshes while the page is open.
+
 The addon looks for OwnTone at `ANTRESOL_AIRPLAY_OWNTONE_URL` when it is
 set, else at `http://owntone:3689`, `http://127.0.0.1:3689` (the server on
 the host's network too) and `http://host.docker.internal:3689` (the server
@@ -107,7 +115,7 @@ Known constraints, found on a real rehearsal:
 
 | Path | What |
 | --- | --- |
-| `GET state` | `{ready, outputs: [{id, name, kind, type, selected, volume, needsPin?, locked?}], status, compose?}` |
+| `GET state` | `{ready, outputs: [{id, name, kind, device, type, selected, volume, needsPin?, locked?}], status, compose?}` (`kind`: airplay, chromecast, other; `device`: speaker, smart-speaker, set-top-box, tv, cast, computer, group, other) |
 | `PUT outputs` `{ids}` | exactly these speakers on |
 | `PUT outputs/{id}` `{selected?, volume?}` | one speaker on or off, its volume (0-100) |
 | `POST outputs/{id}/pin` `{pin}` | the 4-digit code a HomePod or Apple TV shows |
@@ -119,6 +127,13 @@ Known constraints, found on a real rehearsal:
 
 `make build` (three platforms, the web part, the manifest), `make local`
 for a development server, `make test`.
+
+Releases are built by GitHub Actions only (`.github/workflows`): `ci.yml`
+vets, tests and builds on every push and pull request; pushing the tag
+`v<version>` (the manifest's version) runs `release.yml`, which builds on
+the core the manifest's `minCore` names and attaches `antresol-addon.json`,
+one archive per platform and `airplay-web.tar.gz` to the release, with the
+text of `NOTES.md`.
 
 ## Licence
 

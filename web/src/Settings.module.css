@@ -1,0 +1,102 @@
+/* «Колонки дома» in «Настройки → Сервер»: the list of the speakers found and
+   the folded «Как это устроено», in the inset grouped lists of the app's
+   settings (ui GroupedSection and ListRow). Tokens only. */
+.page {
+  text-align: start;
+}
+.header {
+  margin-bottom: var(--s-5);
+}
+.title {
+  font: var(--t-title-1);
+  letter-spacing: var(--track-display);
+}
+.subtitle {
+  margin: var(--s-1) 0 0;
+  font: var(--t-subhead);
+  color: var(--label-2);
+}
+.missing {
+  display: grid;
+  gap: var(--s-3);
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2h);
+  font: var(--t-subhead);
+  color: var(--label-2);
+}
+/* the glyph of a speaker, in the width every row of the list keeps */
+.device {
+  display: grid;
+  place-items: center;
+  width: var(--s-8);
+  color: var(--label-2);
+}
+/* the folded explanation: a row that opens, as a settings row with a chevron does */
+.how {
+  padding: 0;
+  list-style: none;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--control-h-lg);
+  padding: var(--s-2h) var(--s-4);
+  font: var(--t-callout);
+  color: var(--label);
+  list-style: none;
+  cursor: pointer;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.summary:hover {
+  background: var(--surface-grouped-hover);
+}
+.summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+.chevron {
+  flex: none;
+  color: var(--label-3);
+  transition: transform 0.2s ease;
+}
+[open].details .chevron {
+  transform: rotate(90deg);
+}
+.body {
+  display: grid;
+  gap: var(--s-2);
+  padding: 0 var(--s-4) var(--s-3h);
+  font: var(--t-footnote);
+  color: var(--label-2);
+  overflow-wrap: anywhere;
+}
+.body p {
+  margin: 0;
+}
+.note {
+  margin: 0;
+  font: var(--t-footnote);
+  color: var(--label-2);
+}
+.compose {
+  margin: 0;
+  padding: var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--fill-1);
+  font: var(--t-mono);
+  white-space: pre;
+  overflow-x: auto;
+  user-select: all;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

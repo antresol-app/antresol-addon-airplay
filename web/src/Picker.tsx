@@ -4,27 +4,11 @@
 // plays. Several ticked play together (multiroom). A speaker that asks for
 // a PIN (a HomePod or an Apple TV pairing) gets the code field under it.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Icon, ui, useAddonT, useNowPlaying, useUser, type IconName } from '@antresol/addon-sdk'
-import { api, ID, speakers, type Status } from './remote'
+import { Icon, ui, useAddonT, useNowPlaying, useUser } from '@antresol/addon-sdk'
+import { DeviceIcon } from './DeviceIcon'
+import type { Output, State } from './outputs'
+import { api, ID, speakers } from './remote'
 import styles from './Picker.module.css'
-
-interface Output {
-  id: string
-  name: string
-  kind: 'airplay' | 'chromecast' | 'other'
-  type: string
-  selected: boolean
-  volume: number
-  needsPin?: boolean
-  locked?: boolean
-}
-
-interface State {
-  ready: boolean
-  outputs: Output[]
-  status: Status
-  compose?: string
-}
 
 const REFRESH_MS = 2000
 
@@ -33,13 +17,6 @@ export function outputName(names: string[], t: (k: string, v?: Record<string, st
   if (names.length <= 1) return names[0] ?? ''
   if (names.length === 2) return t('name.two', { a: names[0]!, b: names[1]! })
   return t('name.more', { a: names[0]!, n: names.length - 1 })
-}
-
-function deviceIcon(o: Output): IconName {
-  if (o.kind === 'chromecast' || /\btv\b/i.test(o.name)) return 'tv'
-  if (/homepod|\bpod\b/i.test(o.name)) return 'homepod'
-  if (/\bmac\b|macbook|imac/i.test(o.name)) return 'laptop'
-  return o.kind === 'airplay' ? 'speakerBox' : 'speaker'
 }
 
 export function Picker({ onClose }: { onClose: () => void }) {
@@ -207,7 +184,7 @@ export function Picker({ onClose }: { onClose: () => void }) {
                     onClick={() => void toggle(o)}
                   >
                     <span className={styles.device} data-on={o.selected || undefined}>
-                      <Icon name={deviceIcon(o)} size={24} />
+                      <DeviceIcon device={o.device} />
                     </span>
                     <span className={styles.name}>
                       {o.name}

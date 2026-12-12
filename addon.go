@@ -20,15 +20,20 @@ import (
 //go:embed antresol-addon.json
 var manifest []byte
 
-// OutputView is an output as the picker shows it.
+// OutputView is an output as the picker and the settings list show it.
 type OutputView struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// Kind: airplay, chromecast or other.
-	Kind     string `json:"kind"`
-	Type     string `json:"type"`
-	Selected bool   `json:"selected"`
-	Volume   int    `json:"volume"`
+	// Kind is the protocol: airplay, chromecast or other.
+	Kind string `json:"kind"`
+	// Device is what it is (device.go): speaker, smart-speaker, set-top-box,
+	// tv, cast, computer, group or other; for the icon.
+	Device string `json:"device"`
+	// Type is OwnTone's own word for the protocol («AirPlay 2», «Chromecast»).
+	Type string `json:"type"`
+	// Selected: OwnTone has it on (it may keep one on from before).
+	Selected bool `json:"selected"`
+	Volume   int  `json:"volume"`
 	// NeedsPin: the device asks for a PIN it shows (pairing, a HomePod or an Apple TV).
 	NeedsPin bool `json:"needsPin,omitempty"`
 	// Locked: a password-protected device (its password goes in OwnTone's own config).
@@ -39,18 +44,11 @@ type OutputView struct {
 var hidden = []string{"alsa", "pulseaudio", "pipewire"}
 
 func outputView(o Output) (OutputView, bool) {
-	t := strings.ToLower(o.Type)
-	if slices.Contains(hidden, t) {
+	if slices.Contains(hidden, strings.ToLower(o.Type)) {
 		return OutputView{}, false
 	}
-	kind := "other"
-	switch {
-	case strings.HasPrefix(t, "airplay"):
-		kind = "airplay"
-	case strings.HasPrefix(t, "chromecast"):
-		kind = "chromecast"
-	}
-	return OutputView{ID: o.ID, Name: o.Name, Kind: kind, Type: o.Type, Selected: o.Selected, Volume: o.Volume,
+	kind := kindOf(o.Type)
+	return OutputView{ID: o.ID, Name: o.Name, Kind: kind, Device: deviceOf(kind, o.Name), Type: o.Type, Selected: o.Selected, Volume: o.Volume,
 		NeedsPin: o.NeedsAuthKey || o.RequiresAuth, Locked: o.HasPassword}, true
 }
 
