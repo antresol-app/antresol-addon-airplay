@@ -11,7 +11,7 @@ import styles from './Settings.module.css'
 
 const { Badge, GroupedSection, ListRow, Notice, Spinner } = ui
 
-/** A speaker is looked for again while the page is open: the network finds them over time. */
+/** A speaker is looked for again while the page is open and shown: the network finds them over time. */
 const REFRESH_MS = 5000
 
 type T = (key: string, vars?: Record<string, string | number>) => string
@@ -49,10 +49,14 @@ export function Settings() {
         (e: unknown) => alive && setFailed(e instanceof Error && e.message ? e.message : t('err.generic')),
       )
     void load()
-    const id = setInterval(() => void load(), REFRESH_MS)
+    // a tab in the background asks nothing (each read asks OwnTone twice, or looks for it); it reads at once when shown
+    const id = setInterval(() => !document.hidden && void load(), REFRESH_MS)
+    const onVisible = () => !document.hidden && void load()
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
       clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [t])
 
