@@ -128,7 +128,7 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 			return
 		}
 		if body.Volume != nil && (*body.Volume < 0 || *body.Volume > 100) {
-			addonkit.WriteError(w, http.StatusBadRequest, "Неверная громкость")
+			writeErr(w, r, http.StatusBadRequest, "Неверная громкость")
 			return
 		}
 		a.ownTone(w, r, func(ctx context.Context, o *OwnTone) error {
@@ -145,7 +145,7 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 			return
 		}
 		if len(body.IDs) > 64 || slices.ContainsFunc(body.IDs, func(id string) bool { return !outputID.MatchString(id) }) {
-			addonkit.WriteError(w, http.StatusBadRequest, "Не удалось разобрать запрос")
+			writeErr(w, r, http.StatusBadRequest, "Не удалось разобрать запрос")
 			return
 		}
 		a.ownTone(w, r, func(ctx context.Context, o *OwnTone) error { return o.SetOutputs(ctx, body.IDs) })
@@ -160,7 +160,7 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 			return
 		}
 		if !pinCode.MatchString(body.Pin) {
-			addonkit.WriteError(w, http.StatusBadRequest, "Нужен код из четырёх цифр")
+			writeErr(w, r, http.StatusBadRequest, "Нужен код из четырёх цифр")
 			return
 		}
 		a.ownTone(w, r, func(ctx context.Context, o *OwnTone) error {
@@ -179,18 +179,18 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 		}
 		base := a.serverBase(r)
 		if base == nil {
-			addonkit.WriteError(w, http.StatusBadRequest, "Сервер не сообщил свой адрес: обновите сервер или задайте ANTRESOL_AIRPLAY_STREAM_URL")
+			writeErr(w, r, http.StatusBadRequest, "Сервер не сообщил свой адрес: обновите сервер или задайте ANTRESOL_AIRPLAY_STREAM_URL")
 			return
 		}
 		if err := body.Snapshot.Check(base); err != nil {
-			addonkit.WriteError(w, http.StatusBadRequest, "Очередь не подходит для колонок")
+			writeErr(w, r, http.StatusBadRequest, "Очередь не подходит для колонок")
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 		defer cancel()
 		id, err := a.speakers.Sync(ctx, u.UID, u.Name, body.Snapshot, body.Jump)
 		if err != nil {
-			a.fail(w, err)
+			a.fail(w, r, err)
 			return
 		}
 		addonkit.WriteJSON(w, http.StatusOK, map[string]string{"session": id})
@@ -210,7 +210,7 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 			ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 			defer cancel()
 			if err := fn(ctx, u.UID, c); err != nil {
-				a.fail(w, err)
+				a.fail(w, r, err)
 				return
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -269,11 +269,11 @@ func (a *addon) withUser(h func(http.ResponseWriter, *http.Request, addonkit.Use
 	return func(w http.ResponseWriter, r *http.Request) {
 		u, ok := addonkit.UserFrom(r)
 		if !ok || u.UID == "" {
-			addonkit.WriteError(w, http.StatusUnauthorized, "Нужно войти")
+			writeErr(w, r, http.StatusUnauthorized, "Нужно войти")
 			return
 		}
 		if u.IsKid {
-			addonkit.WriteError(w, http.StatusForbidden, "Недоступно в детском профиле")
+			writeErr(w, r, http.StatusForbidden, "Недоступно в детском профиле")
 			return
 		}
 		h(w, r, *u)
@@ -283,7 +283,7 @@ func (a *addon) withUser(h func(http.ResponseWriter, *http.Request, addonkit.Use
 func (a *addon) ownTone(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, o *OwnTone) error) {
 	o := a.finder.OwnTone()
 	if o == nil {
-		a.fail(w, ErrNoOwnTone)
+		a.fail(w, r, ErrNoOwnTone)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
@@ -291,28 +291,28 @@ func (a *addon) ownTone(w http.ResponseWriter, r *http.Request, fn func(ctx cont
 	err := fn(ctx, o)
 	a.finder.Health.Record(err)
 	if err != nil {
-		a.fail(w, err)
+		a.fail(w, r, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 // fail answers an error in the words the picker shows.
-func (a *addon) fail(w http.ResponseWriter, err error) {
+func (a *addon) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var api *APIError
 	switch {
 	case errors.Is(err, errBadRequest):
-		addonkit.WriteError(w, http.StatusBadRequest, "Не удалось разобрать запрос")
+		writeErr(w, r, http.StatusBadRequest, "Не удалось разобрать запрос")
 	case errors.Is(err, ErrNoOwnTone):
-		addonkit.WriteError(w, http.StatusServiceUnavailable, "Служба колонок (OwnTone) не найдена")
+		writeErr(w, r, http.StatusServiceUnavailable, "Служба колонок (OwnTone) не найдена")
 	case errors.Is(err, ErrNoSession):
-		addonkit.WriteError(w, http.StatusConflict, "Колонки уже играют другое")
+		writeErr(w, r, http.StatusConflict, "Колонки уже играют другое")
 	case errors.As(err, &api) && (api.Status == http.StatusUnauthorized || api.Status == http.StatusForbidden):
 		log.Printf("airplay: %v", err)
-		addonkit.WriteError(w, http.StatusBadGateway, "OwnTone не пускает расширение: проверьте пароль")
+		writeErr(w, r, http.StatusBadGateway, "OwnTone не пускает расширение: проверьте пароль")
 	default:
 		log.Printf("airplay: %v", err)
-		addonkit.WriteError(w, http.StatusBadGateway, "Колонки не ответили")
+		writeErr(w, r, http.StatusBadGateway, "Колонки не ответили")
 	}
 }
 
@@ -321,14 +321,14 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool { return decodeL
 func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 	data, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil || int64(len(data)) > limit {
-		addonkit.WriteError(w, http.StatusRequestEntityTooLarge, "Слишком большой запрос")
+		writeErr(w, r, http.StatusRequestEntityTooLarge, "Слишком большой запрос")
 		return false
 	}
 	if len(strings.TrimSpace(string(data))) == 0 {
 		data = []byte("{}")
 	}
 	if err := json.Unmarshal(data, v); err != nil {
-		addonkit.WriteError(w, http.StatusBadRequest, "Не удалось разобрать запрос")
+		writeErr(w, r, http.StatusBadRequest, "Не удалось разобрать запрос")
 		return false
 	}
 	return true

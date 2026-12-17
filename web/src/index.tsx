@@ -7,11 +7,9 @@ import { Settings } from './Settings'
 import { ID } from './remote'
 import { strings } from './strings'
 
-const lang = document.documentElement.lang === 'en' ? 'en' : 'ru'
-
 registerAddon(ID, {
   audioOutputs: [{ label: 'output', icon: 'airplayAudio', run: (close) => <Picker onClose={close} /> }],
-  routes: [{ path: 'settings', title: strings[lang]['settings.title'], element: Settings, admin: true }],
+  routes: [{ path: 'settings', title: 'settings.title', element: Settings, admin: true }],
   manageTiles: [{ label: 'settings.title', icon: 'antenna', tint: 'indigo', group: 'playback', to: 'settings', admin: true }],
   strings,
 })

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -199,6 +200,21 @@ func items(n int) []Item {
 		out[i] = Item{Key: fmt.Sprintf("t%d", i), URL: fmt.Sprintf("http://lan:8420/api/tracks/%d/stream?mk=K", i), Title: fmt.Sprintf("Song %d", i), Artist: "A", DurationSec: 200}
 	}
 	return out
+}
+
+// callAs is a request with the X-Antresol-User header exactly as given.
+func callAs(t *testing.T, srv *httptest.Server, user, method, path, body string) (int, []byte) {
+	t.Helper()
+	req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Antresol-User", user)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, b
 }
 
 func call(t *testing.T, srv *httptest.Server, uid, method, path string, body any) (int, []byte) {
