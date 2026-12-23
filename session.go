@@ -201,6 +201,25 @@ type Speakers struct {
 	// refreshes every second, so a browser's poll costs OwnTone nothing);
 	// 0: every Status asks OwnTone
 	fresh time.Duration
+	// now is the clock of the resting tick (nil: time.Now)
+	now func() time.Time
+	// used: the last play seen, command or request; asked: the last time
+	// Refresh asked OwnTone
+	used, asked time.Time
+}
+
+// A session nothing plays in and nobody asks about for restAfter is asked
+// about only every restEvery: a browser may never stop a paused one.
+const (
+	restAfter = 2 * time.Minute
+	restEvery = 30 * time.Second
+)
+
+func (sp *Speakers) clock() time.Time {
+	if sp.now != nil {
+		return sp.now()
+	}
+	return time.Now()
 }
 
 // ErrNoOwnTone: no OwnTone found.
@@ -237,6 +256,7 @@ func (sp *Speakers) Sync(ctx context.Context, uid, name string, snap Snapshot, j
 	if err != nil {
 		return "", err
 	}
+	sp.used = sp.clock()
 	s := sp.sess
 	if s == nil || s.ownerUID != uid || jump {
 		if s == nil || s.ownerUID != uid {
@@ -404,6 +424,7 @@ func (sp *Speakers) Refresh(ctx context.Context) {
 	// until someone plays or stops (Play and Stop do not wait for this)
 	if s := sp.sess; s != nil && !(s.ended && s.last.State == "stop") {
 		if o, err := sp.owntone(); err == nil {
+			sp.asked = sp.clock()
 			if err := sp.refresh(ctx, o, s); err != nil {
 				log.Printf("airplay: refresh: %v", err)
 			}
@@ -415,6 +436,9 @@ func (sp *Speakers) refresh(ctx context.Context, o *OwnTone, s *session) error {
 	p, err := o.Player(ctx)
 	if err != nil {
 		return err
+	}
+	if p.State == "play" {
+		sp.used = sp.clock()
 	}
 	at := -1
 	for k, q := range s.queued {
@@ -461,6 +485,7 @@ func (sp *Speakers) refresh(ctx context.Context, o *OwnTone, s *session) error {
 // refresh is younger than fresh).
 func (sp *Speakers) Status(ctx context.Context, uid string) Status {
 	sp.mu.Lock()
+	sp.used = sp.clock()
 	stale := sp.sess == nil || sp.fresh <= 0 || time.Since(sp.sess.lastAt) >= sp.fresh
 	sp.mu.Unlock()
 	if stale {
@@ -490,6 +515,7 @@ func (sp *Speakers) mine(ctx context.Context, uid, id string, fn func(o *OwnTone
 		return err
 	}
 	s.lastAt = time.Time{} // the next Status asks OwnTone: a command changes what it says
+	sp.used = sp.clock()
 	return fn(o, s)
 }
 
@@ -556,9 +582,21 @@ func (sp *Speakers) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-			sp.Refresh(rctx)
-			cancel()
+			sp.tick(ctx)
 		}
 	}
+}
+
+// tick is one second of Run: a refresh, unless the session rests.
+func (sp *Speakers) tick(ctx context.Context) {
+	sp.mu.Lock()
+	now := sp.clock()
+	rest := now.Sub(sp.used) >= restAfter && now.Sub(sp.asked) < restEvery
+	sp.mu.Unlock()
+	if rest {
+		return
+	}
+	rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	sp.Refresh(rctx)
 }

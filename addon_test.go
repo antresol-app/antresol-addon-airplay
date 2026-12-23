@@ -706,3 +706,48 @@ func TestStatusAfterACommandIsFresh(t *testing.T) {
 		t.Fatalf("after a jump: %+v", st)
 	}
 }
+
+// A paused session nobody plays or asks about is polled every 30 s, not
+// every second; a request or a command makes it quick again.
+func TestPausedSessionRests(t *testing.T) {
+	f, a, _ := setup(t)
+	ctx := context.Background()
+	sp := a.speakers
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	sp.now = func() time.Time { return now }
+	if _, err := sp.Sync(ctx, "u1", "P", Snapshot{Items: items(3), Index: 0, Playing: true}, true); err != nil {
+		t.Fatal(err)
+	}
+	// asks is how often OwnTone is asked over n seconds of ticks
+	asks := func(n int) int {
+		base := f.playerCalls()
+		for range n {
+			now = now.Add(time.Second)
+			sp.tick(ctx)
+		}
+		return f.playerCalls() - base
+	}
+	if n := asks(300); n != 300 {
+		t.Fatalf("playing: %d asks in 300 s", n)
+	}
+	if err := sp.Pause(ctx, "u1", ""); err != nil {
+		t.Fatal(err)
+	}
+	if n := asks(119); n != 119 {
+		t.Fatalf("just paused: %d asks in 119 s", n)
+	}
+	if n := asks(300); n != 10 {
+		t.Fatalf("resting: %d asks in 300 s, want one every 30 s", n)
+	}
+	sp.Status(ctx, "u1")
+	if n := asks(10); n != 10 {
+		t.Fatalf("after a request: %d asks in 10 s", n)
+	}
+	asks(300)
+	if err := sp.Seek(ctx, "u1", "", 1000); err != nil {
+		t.Fatal(err)
+	}
+	if n := asks(10); n != 10 {
+		t.Fatalf("after a command: %d asks in 10 s", n)
+	}
+}
