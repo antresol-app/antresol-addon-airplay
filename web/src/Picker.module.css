@@ -70,7 +70,7 @@
   opacity: 0.55;
 }
 .row:focus-visible {
-  outline: 2px solid var(--accent-ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
   border-radius: var(--r-group);
 }
@@ -145,7 +145,7 @@
   border-radius: var(--r-field);
   background: var(--fill-4);
   font: var(--t-footnote);
-  font-family: ui-monospace, monospace;
+  font-family: var(--font-mono);
   white-space: pre;
   overflow-x: auto;
 }

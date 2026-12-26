@@ -64,7 +64,7 @@
 .chevron {
   flex: none;
   color: var(--label-3);
-  transition: transform 0.2s ease;
+  transition: transform var(--d-fast) var(--ease-out);
 }
 [open].details .chevron {
   transform: rotate(90deg);

@@ -235,11 +235,7 @@ export function Picker({ onClose }: { onClose: () => void }) {
 function Tick({ on, busy }: { on: boolean; busy?: boolean }) {
   return (
     <span className={styles.tick} data-on={on || undefined} data-busy={busy || undefined} aria-hidden>
-      {on && (
-        <svg viewBox="0 0 24 24" width="14" height="14">
-          <path d="m6.5 12.3 3.5 3.5 7.5-7.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )}
+      {on && <Icon name="check" size={12} strokeWidth={2.8} />}
     </span>
   )
 }
