@@ -199,15 +199,6 @@ type QueueItem struct {
 	LengthMs int64  `json:"length_ms"`
 }
 
-// Queue lists the queue.
-func (o *OwnTone) Queue(ctx context.Context) ([]QueueItem, error) {
-	var r struct {
-		Items []QueueItem `json:"items"`
-	}
-	err := o.do(ctx, http.MethodGet, "/api/queue", nil, nil, &r)
-	return r.Items, err
-}
-
 // ClearQueue empties the queue (and stops the player).
 func (o *OwnTone) ClearQueue(ctx context.Context) error { return o.put(ctx, "/api/queue/clear", nil) }
 
