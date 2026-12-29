@@ -127,7 +127,8 @@ Known constraints, found on a real rehearsal:
 ## Build
 
 `make build` (three platforms, the web part, the manifest), `make local`
-for a development server, `make test`.
+for a development server, `make test` (the program), `make test-web` (the web
+part; no core checkout needed).
 
 Releases are built by GitHub Actions only (`.github/workflows`): `ci.yml`
 vets, tests and builds on every push and pull request; pushing the tag

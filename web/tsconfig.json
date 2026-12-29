@@ -13,5 +13,7 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  // the tests run against src/test/sdk.tsx, a stand-in for the SDK (vitest.config.ts)
+  "exclude": ["src/**/__tests__", "src/test"]
 }

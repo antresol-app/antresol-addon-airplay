@@ -8,6 +8,7 @@ import { Icon, ui, useAddonT, useNowPlaying, useUser } from '@antresol/addon-sdk
 import { DeviceIcon } from './DeviceIcon'
 import type { Output, State } from './outputs'
 import { api, ID, speakers } from './remote'
+import { Volumes } from './volumes'
 import styles from './Picker.module.css'
 
 const REFRESH_MS = 2000
@@ -29,32 +30,39 @@ export function Picker({ onClose }: { onClose: () => void }) {
   const [pinFor, setPinFor] = useState<string | null>(null)
   const [pin, setPin] = useState('')
   const alive = useRef(true)
+  const [volumes] = useState(() => new Volumes((id, volume) => api.put(`outputs/${encodeURIComponent(id)}`, { volume })))
 
   const load = useCallback(async () => {
     try {
+      const read = volumes.reading()
       const s = await api.get<State>('state')
       if (!alive.current) return
+      read()
       setState(s)
       setFailed('')
     } catch (e) {
       if (alive.current) setFailed(e instanceof Error ? e.message : t('err.generic'))
     }
-  }, [t])
+  }, [t, volumes])
 
   useEffect(() => {
     alive.current = true
     void load()
-    const id = setInterval(() => void load(), REFRESH_MS)
+    // a tab in the background asks nothing; it reads at once when shown
+    const id = setInterval(() => !document.hidden && void load(), REFRESH_MS)
+    const onVisible = () => !document.hidden && void load()
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive.current = false
       clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [load])
 
   const here = !now?.output
   // a tick means «plays there now»: while this browser plays, none is ticked
   // (OwnTone may keep a speaker selected from before)
-  const outputs = (state?.outputs ?? []).map((o) => (here ? { ...o, selected: false } : o))
+  const outputs = (state?.outputs ?? []).map((o) => ({ ...o, selected: o.selected && !here, volume: volumes.get(o.id) ?? o.volume }))
   const selected = outputs.filter((o) => o.selected)
   const say = useCallback((k: string, v?: Record<string, string>) => t(k, v), [t])
 
@@ -98,12 +106,9 @@ export function Picker({ onClose }: { onClose: () => void }) {
     }
   }
 
-  // a volume drag sends at most every 150 ms, and its last value
-  const volTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const setVolume = (o: Output, v: number) => {
+    volumes.set(o.id, v)
     setState((s) => (s ? { ...s, outputs: s.outputs.map((x) => (x.id === o.id ? { ...x, volume: v } : x)) } : s))
-    if (volTimer.current) clearTimeout(volTimer.current)
-    volTimer.current = setTimeout(() => void api.put(`outputs/${encodeURIComponent(o.id)}`, { volume: v }).catch(() => undefined), 150)
   }
 
   // the speakers stop and let go (the server deselects them with the stop)

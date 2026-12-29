@@ -5,6 +5,7 @@
 #                server started with VAULT_ADDONS_DEV=<this dir>/dist-local
 #                (install «local:<id>» in «Расширения»)
 #   make test    go vet and the Go tests
+#   make test-web  the web part's tests (no core checkout needed)
 # The program builds on addonkit (go.mod's require). The web part builds on
 # the SDK package @antresol/addon-sdk: ANTRESOL_ADDON_SDK=<its packed .tgz>,
 # else one packed from the core checkout's web/addon-sdk (its web/ must have
@@ -35,7 +36,7 @@ export COPYFILE_DISABLE := 1
 BSDTAR := $(findstring bsdtar,$(shell tar --version 2>/dev/null))
 TAR := tar --format=ustar $(if $(BSDTAR),--no-mac-metadata --no-xattrs --uid 0 --gid 0 --uname root --gname root -n,--owner=root:0 --group=root:0 --no-recursion)
 
-.PHONY: build local test web clean
+.PHONY: build local test web test-web clean
 
 build: web
 	rm -rf dist build && mkdir -p dist
@@ -87,6 +88,9 @@ web: web/node_modules
 web/node_modules: web/package.json web/package-lock.json
 	npm --prefix web ci --ignore-scripts
 	touch web/node_modules
+
+test-web: web/node_modules
+	npm --prefix web test
 
 clean:
 	rm -rf build dist dist-local web/dist

@@ -1,5 +1,6 @@
-# Every push to main and every pull request: vet, the Go tests and the release's
-# archives, all on the core the manifest's minCore names. Nothing is published.
+# Every push to main and every pull request: vet, the Go tests, the web part's
+# tests and the release's archives, all on the core the manifest's minCore
+# names. Nothing is published.
 name: ci
 
 on:
@@ -43,4 +44,5 @@ jobs:
           node-version: ${{ steps.core.outputs.node }}
       - run: npm --prefix "$ANTRESOL_CORE/web" ci --ignore-scripts
       - run: make test
+      - run: make test-web
       - run: make build

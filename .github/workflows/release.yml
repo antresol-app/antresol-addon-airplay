@@ -60,6 +60,7 @@ jobs:
           node-version: ${{ steps.core.outputs.node }}
       - run: npm --prefix "$ANTRESOL_CORE/web" ci --ignore-scripts
       - run: make test
+      - run: make test-web
       - run: make build TAG="$GITHUB_REF_NAME"
       # the three files a server's image packs (deploy/addon-release.sh in antresol-ops)
       - name: Check the release files
