@@ -60,7 +60,7 @@ func (o *OwnTone) do(ctx context.Context, method, path string, query url.Values,
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
-		return err
+		return withoutQuery(err, method, path)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -71,7 +71,7 @@ func (o *OwnTone) do(ctx context.Context, method, path string, query url.Values,
 	}
 	resp, err := o.client().Do(req)
 	if err != nil {
-		return err
+		return withoutQuery(err, method, path)
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -85,6 +85,17 @@ func (o *OwnTone) do(ctx context.Context, method, path string, query url.Values,
 		return nil
 	}
 	return json.Unmarshal(data, out)
+}
+
+// withoutQuery is err of a request with only the path of its address: a
+// *url.Error names all of it, and the query may hold the profile's media key,
+// which must not reach the log.
+func withoutQuery(err error, method, path string) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
+	}
+	return fmt.Errorf("owntone: %s %s: %w", method, path, err)
 }
 
 // Config is what GET /api/config answers (only what is used).

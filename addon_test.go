@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -562,6 +563,31 @@ func TestNoOwnTone(t *testing.T) {
 	}
 	if code, _ := call(t, srv, "u1", "POST", "/api/session", map[string]any{"snapshot": Snapshot{Items: items(1)}, "jump": true}); code != 503 {
 		t.Errorf("session without OwnTone: %d", code)
+	}
+}
+
+// The stream addresses in a request's query hold the profile's media key: an
+// error of the request, which is logged, names none of them.
+func TestRequestErrorsHoldNoMediaKey(t *testing.T) {
+	uris := []string{"http://lan/api/tracks/1/stream?mk=SECRETKEY"}
+	ended, end := context.WithCancel(context.Background())
+	end()
+	for name, c := range map[string]struct {
+		ctx  context.Context
+		base string
+		is   error
+	}{
+		"refused":     {context.Background(), "http://127.0.0.1:1", syscall.ECONNREFUSED},
+		"cancelled":   {ended, "http://127.0.0.1:1", context.Canceled},
+		"bad address": {context.Background(), "http://bad host", nil},
+	} {
+		_, err := (&OwnTone{Base: c.base}).AddQueue(c.ctx, uris, -1)
+		if err == nil || c.is != nil && !errors.Is(err, c.is) {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if strings.Contains(err.Error(), "SECRETKEY") || !strings.Contains(err.Error(), "POST /api/queue/items/add") {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
 
