@@ -1,9 +1,9 @@
-## Speakers list in settings
+## Volume and privacy
 
-- The settings page («Home speakers») now lists the speakers OwnTone found, as an inset grouped list: an icon for the kind of device (speaker, smart speaker, set-top box, TV, cast device, computer, group), its name, what it is and the protocol it speaks, and whether it asks for a code or a password. The list refreshes while the page is open, and says so when no speaker is in sight.
-- OwnTone reports only the protocol and the name of an output, so the kind is read from the name; a name that says nothing keeps the protocol's default (a speaker for AirPlay, a cast device for Chromecast). The picker uses the same icons.
-- Once OwnTone is found, how it works folds under «How it works»; the compose block to add shows only while OwnTone is missing, and the text no longer ends in a colon that points at nothing.
-- `GET state` gives each output a `device` field beside `kind`.
+- A speaker's volume follows your finger while you drag and no longer jumps back; two speakers changed at once keep both values.
+- The speaker's circle is easier to tap.
+- A tab in the background no longer asks the server every two seconds.
+- The profile's media key no longer reaches the server's log when OwnTone does not answer.
 - Needs Antresol v0.8.30 or later.
 
 ## Release
