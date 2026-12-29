@@ -255,9 +255,9 @@ func call(t *testing.T, srv *httptest.Server, uid, method, path string, body any
 func TestCheckRefusesForeignURLs(t *testing.T) {
 	base, _ := url.Parse("http://lan:8420")
 	for _, u := range []string{
-		"http://lan/api/tracks/1/stream",              // no media key
-		"http://lan/api/images/x?mk=K",                // not an audio stream
-		"file:///etc/passwd?mk=K",                     // not http
+		"http://lan/api/tracks/1/stream",               // no media key
+		"http://lan/api/images/x?mk=K",                 // not an audio stream
+		"file:///etc/passwd?mk=K",                      // not http
 		"http://lan/api/tracks/1/stream?mk=K,http://x", // a comma (OwnTone's separator)
 		"http://user:pw@lan/api/tracks/1/stream?mk=K",
 		"http://lan/api/tracks/../../x?mk=K",
@@ -334,15 +334,15 @@ func TestStreamAddressIsTheServersNotTheQueues(t *testing.T) {
 func TestNoServerAddressNoSession(t *testing.T) {
 	f, _, srv := setup(t)
 	for name, fwd := range map[string]map[string]string{
-		"none":         nil,
-		"no host":      {"X-Forwarded-Proto": "http"},
-		"no proto":     {"X-Forwarded-Host": "lan:8420"},
-		"odd proto":    {"X-Forwarded-Proto": "file", "X-Forwarded-Host": "lan:8420"},
-		"a path":       {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan:8420/x"},
-		"userinfo":     {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "u@lan:8420"},
-		"a list":       {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan:8420,evil"},
-		"a backslash":  {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan\\x"},
-		"a space":      {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan :8420"},
+		"none":        nil,
+		"no host":     {"X-Forwarded-Proto": "http"},
+		"no proto":    {"X-Forwarded-Host": "lan:8420"},
+		"odd proto":   {"X-Forwarded-Proto": "file", "X-Forwarded-Host": "lan:8420"},
+		"a path":      {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan:8420/x"},
+		"userinfo":    {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "u@lan:8420"},
+		"a list":      {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan:8420,evil"},
+		"a backslash": {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan\\x"},
+		"a space":     {"X-Forwarded-Proto": "http", "X-Forwarded-Host": "lan :8420"},
 	} {
 		if code := postSession(t, srv, "lan:8420", fwd); code != 400 {
 			t.Errorf("%s: status %d, want 400", name, code)

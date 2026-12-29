@@ -197,9 +197,9 @@ func newHandler(a *addon, ready *addonkit.Ready) http.Handler {
 	}))
 
 	type control struct {
-		Session string  `json:"session"`
-		Ms      *int64  `json:"ms"`
-		Volume  *int    `json:"volume"`
+		Session string `json:"session"`
+		Ms      *int64 `json:"ms"`
+		Volume  *int   `json:"volume"`
 	}
 	act := func(name string, fn func(ctx context.Context, uid string, c control) error) {
 		mux.HandleFunc("POST /api/session/"+name, a.withUser(func(w http.ResponseWriter, r *http.Request, u addonkit.User) {

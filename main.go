@@ -6,12 +6,13 @@
 // speakers the profile picked.
 //
 // Variables (ANTRESOL_AIRPLAY_*):
-//   OWNTONE_URL       OwnTone's address (default: the compose name, then
-//                     the host: see find.go)
-//   OWNTONE_PASSWORD  OwnTone's admin_password, when it asks one
-//   STREAM_URL        the server's address as OwnTone reaches it (default:
-//                     the address the server says the browser used:
-//                     X-Forwarded-Host and -Proto, set by the core)
+//
+//	OWNTONE_URL       OwnTone's address (default: the compose name, then
+//	                  the host: see find.go)
+//	OWNTONE_PASSWORD  OwnTone's admin_password, when it asks one
+//	STREAM_URL        the server's address as OwnTone reaches it (default:
+//	                  the address the server says the browser used:
+//	                  X-Forwarded-Host and -Proto, set by the core)
 package main
 
 import (
