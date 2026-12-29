@@ -48,6 +48,7 @@ this block to add under `services:`:
   owntone:
     image: owntone/owntone:29.3
     restart: unless-stopped
+    mem_limit: 512m
     network_mode: host
     volumes:
       - ./owntone/etc:/etc/owntone

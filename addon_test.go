@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -563,6 +564,35 @@ func TestNoOwnTone(t *testing.T) {
 	}
 	if code, _ := call(t, srv, "u1", "POST", "/api/session", map[string]any{"snapshot": Snapshot{Items: items(1)}, "jump": true}); code != 503 {
 		t.Errorf("session without OwnTone: %d", code)
+	}
+}
+
+// The READMEs show the block the settings page does.
+func TestReadmesShowTheComposeBlock(t *testing.T) {
+	hs, err := addonkit.HelpersFromManifest(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"README.md", "README.ru.md"} {
+		b, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, block, _ := strings.Cut(string(b), "```yaml\n")
+		block, _, _ = strings.Cut(block, "```")
+		plain := func(text string) string {
+			var out []string
+			for line := range strings.Lines(text) {
+				line, _, _ = strings.Cut(line, "#")
+				if line = strings.TrimRight(line, " \n"); line != "" {
+					out = append(out, line)
+				}
+			}
+			return strings.Join(out, "\n")
+		}
+		if got, want := plain(block), plain(composeBlock(hs[0])); got != want {
+			t.Errorf("%s shows\n%s\nthe settings page\n%s", name, got, want)
+		}
 	}
 }
 
